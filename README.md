@@ -1,131 +1,195 @@
 # AI Voice Reservation Agent
 
-This is an AI-powered voice agent that answers incoming phone calls and handles reservations automatically. It runs entirely on your local machine using FastAPI, Ollama (for AI), and other local tools.
+An AI-powered voice agent that answers incoming phone calls and handles restaurant reservations automatically. Runs entirely on your local machine — no cloud APIs required for Phases 1 & 2.
 
-## Project Overview
+## Project Status
+
+| Phase | Status | Description |
+|-------|--------|-------------|
+| Phase 1 | ✅ Complete | Core API — FastAPI + Ollama conversation |
+| Phase 2 | ✅ Complete | Voice Pipeline — Whisper STT + pyttsx3 TTS |
+| Phase 3 | ✅ Complete | Telephony — Webhook handler + Call simulator |
+| Phase 4 | 🔜 Planned | Real Phone Calls — Telnyx SIP |
+
+---
+
+## Tech Stack
 
 - **Framework**: FastAPI + Uvicorn (async)
-- **AI Brain**: Ollama with llama3.2:3b model
-- **Storage**: JSON file for reservations
-- **Current Phase**: Phase 1 - Core API (FastAPI server with Ollama conversation, no voice or phone yet)
+- **AI Brain**: Ollama with `llama3.2:3b` (runs locally)
+- **STT**: OpenAI Whisper (local transcription)
+- **TTS**: pyttsx3 / Windows SAPI5 (local synthesis)
+- **Telephony**: Fonoster webhooks + call simulator
+- **Storage**: JSON file for reservations, per-call text logs
+- **Audio**: Structured per-call WAV storage in `audio/<call_sid>/`
 
-## Configuration
+---
 
-The application uses environment variables for configuration. Copy the example file and modify as needed:
+## Setup
+
+### 1. Prerequisites
+
+- **Python 3.10+**
+- **Ollama** — [download here](https://ollama.ai/), then pull the model:
+  ```bash
+  ollama pull llama3.2:3b
+  ```
+
+### 2. Clone & Configure
 
 ```bash
+# Copy the example env file and edit as needed
 cp .env.example .env
 ```
 
-### Environment Variables
+#### Environment Variables
 
-- `OLLAMA_URL`: Ollama API endpoint (default: http://localhost:11434/api/chat)
-- `OLLAMA_MODEL`: AI model to use (default: llama3:8b)
-- `HOST`: Server host (default: 0.0.0.0)
-- `PORT`: Server port (default: 8000)
-- `RESERVATIONS_FILE`: Path to reservations JSON file (default: reservations.json)
-- `CALL_LOGS_DIR`: Directory for call logs (default: call_logs)
-- `WHISPER_MODEL`: Whisper model size (default: base) - options: tiny, base, small, medium, large
-- `TTS_MODEL`: Coqui TTS model (default: tts_models/en/ljspeech/tacotron2-DDC_ph)
-- `AUDIO_SAMPLE_RATE`: Audio sample rate (default: 16000)
-- `DEBUG`: Enable debug mode (default: true)
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OLLAMA_URL` | `http://localhost:11434/api/chat` | Ollama API endpoint |
+| `OLLAMA_MODEL` | `llama3.2:3b` | AI model to use |
+| `HOST` | `0.0.0.0` | Server bind host |
+| `PORT` | `8000` | Server port |
+| `RESERVATIONS_FILE` | `reservations.json` | Reservation storage path |
+| `CALL_LOGS_DIR` | `call_logs` | Call log directory |
+| `WHISPER_MODEL` | `base` | Whisper model size (`tiny`, `base`, `small`, `medium`, `large`) |
+| `AUDIO_SAMPLE_RATE` | `16000` | Audio sample rate |
+| `DEBUG` | `true` | Enable debug logging |
 
-## Setup Instructions
+### 3. Activate Virtual Environment
 
-1. **Install Ollama** (if not already installed):
-   - Download from https://ollama.ai/
-   - Pull the llama3.2:3b model: `ollama pull llama3.2:3b`
+```bash
+venv\Scripts\activate   # Windows
+```
 
-2. **Start Ollama**:
-   - Run `ollama serve` in a terminal (it should be running at http://localhost:11434)
+### 4. Install Dependencies
 
-3. **Activate Virtual Environment**:
-   ```
-   venv\Scripts\activate  # On Windows
-   ```
+```bash
+pip install -r requirements.txt
+```
 
-4. **Install Dependencies**:
-   ```
-   pip install -r requirements.txt
-   ```
+For full voice support (Whisper STT):
+```bash
+pip install openai-whisper
+```
 
-## How to Start the Application
+---
 
-1. **Ensure Ollama is running** with the llama3:8b model.
+## Running the App
 
-2. **Run the FastAPI server**:
-   ```
-   python app.py
-   ```
-   Or alternatively:
-   ```
-   uvicorn app:app --reload --host 0.0.0.0 --port 8000
-   ```
+### Start Ollama first
+```bash
+ollama serve
+```
 
-3. **Access the API**:
-   - Open http://localhost:8000/docs in your browser for the interactive API documentation
-   - Use the `/health` endpoint to check if Ollama is reachable
+### Start the FastAPI server
+```bash
+python app.py
+```
+Or with auto-reload:
+```bash
+uvicorn app:app --reload --host 0.0.0.0 --port 8000
+```
 
-## Testing the API
+Open **http://localhost:8000/docs** for interactive API documentation.
 
-- **POST /voice**: Start a new call session
-- **POST /handle_speech**: Handle speech input (simulate conversation)
-- **GET /reservations**: View saved reservations
-- **GET /health**: Check system status - verifies Ollama is running, model is downloaded, AND model is loaded in memory
-- **POST /voice/stt**: Convert audio file to text (Phase 2)
-- **POST /voice/tts**: Convert text to speech (Phase 2)
-- **POST /voice/conversation**: Full voice conversation turn (Phase 2)
+---
 
-## Development Phases
+## API Endpoints
 
-- **Phase 1** (Current): Core API with FastAPI and Ollama
-- **Phase 2**: Add voice pipeline (Whisper STT + Coqui TTS)
-- **Phase 3**: Add telephony (Fonoster + ngrok)
-- **Phase 4**: Real phone integration (Telnyx)
+### Phase 1 — Core API
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/voice` | Start a new call session |
+| `POST` | `/handle_speech` | Send user speech text, get AI response |
+| `GET` | `/reservations` | View all saved reservations |
+| `GET` | `/health` | Check Ollama status (healthy / degraded / unhealthy) |
+
+### Phase 2 — Voice Pipeline
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/voice/stt` | Upload audio file → transcribed text (Whisper) |
+| `POST` | `/voice/tts` | Send text → PCM audio data (pyttsx3) |
+| `POST` | `/voice/conversation` | Full voice turn: audio → STT → AI → TTS → audio |
+
+### Phase 3 — Telephony
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/telephony/webhook` | Fonoster call events → voice verb responses |
+
+---
+
+## 📞 Call Simulators (Phase 3)
+
+Test the telephony flow without Docker or Fonoster:
+
+```bash
+# Terminal 1: Start the server
+python app.py
+```
+
+### Text-based (type your messages)
+```bash
+python -m telephony.call_simulator
+```
+
+### Voice-based (speak & listen) 🎙️🔊
+```bash
+python -m telephony.voice_call_simulator
+```
+- Press ENTER to start speaking
+- **Silence detection** auto-stops recording after 2s of silence
+- AI responds through your speakers
+- Uses your STT/TTS APIs — audio chunks saved to `audio/<call_sid>/`
+
+---
 
 ## Project Structure
 
 ```
-voice-agent/
-  app.py                          # Main entry point
-  api/
-    app.py                        # FastAPI app configuration
-    routes.py                     # API endpoint handlers
-    ai_client.py                  # Ollama AI client
-  services/
-    session_manager.py            # In-memory session storage
-    reservation_store.py          # JSON reservation storage
-    call_logger.py                # Call logging
-  voice/                          # Voice processing (Phase 2)
-    stt.py                        # Speech-to-text with Whisper
-    tts.py                        # Text-to-speech with Coqui TTS
-    audio.py                      # Audio I/O handling
-  requirements.txt                # Python dependencies
-  reservations.json               # Saved reservations
-  call_logs/                      # Call transcripts
-  audio/                          # Audio files (for future phases)
+voice_ai_agent/
+├── app.py                        # Entry point — starts Uvicorn
+├── app.yaml                      # Fonoster voice app config
+├── .env                          # Local config (not committed)
+├── .env.example                  # Config template (committed)
+├── requirements.txt              # Python dependencies
+├── reservations.json             # Saved reservations
+│
+├── api/
+│   ├── app.py                    # FastAPI app setup & route registration
+│   ├── routes.py                 # All endpoint handlers
+│   └── ai_client.py              # Ollama chat client
+│
+├── services/
+│   ├── session_manager.py        # In-memory call session storage
+│   ├── reservation_store.py      # JSON reservation persistence
+│   └── call_logger.py            # Per-call interaction logging
+│
+├── voice/
+│   ├── stt.py                    # Whisper speech-to-text
+│   ├── tts.py                    # pyttsx3 text-to-speech
+│   ├── audio.py                  # Mic/speaker I/O helpers
+│   └── audio_utils.py            # Path helpers for audio/<call_sid>/ storage
+│
+├── telephony/
+│   ├── fonoster_handler.py       # Webhook handler (voice verbs)
+│   ├── call_simulator.py         # Text-based call simulator
+│   └── voice_call_simulator.py   # Voice call simulator (mic + speakers)
+│
+├── audio/                        # Audio files, organized by call_sid
+│   └── <call_sid>/
+│       ├── input_<timestamp>.wav
+│       └── output_<timestamp>.wav
+│
+└── call_logs/                    # Call transcripts
+    └── <call_sid>.txt
 ```
 
-## Optional Voice Dependencies (Phase 2)
-
-For full voice functionality, install these optional packages:
-
-```bash
-# Speech-to-text
-pip install openai-whisper
-
-# Text-to-speech
-pip install coqui-tts
-
-# Audio I/O (requires system dependencies)
-pip install pyaudio
-```
-
-The system works without these - voice endpoints will return appropriate messages when dependencies are missing.
+---
 
 ## Notes
 
-- All code uses async/await for I/O operations
-- Sessions are stored in-memory (Python dict)
-- Reservations are saved to a JSON file
-- Keep Ollama running in the background for the AI to work
+- All AI and voice processing is **100% local** — no API keys or internet required for Phases 1 & 2
+- Audio files are stored per-call to avoid overwrites in multi-turn conversations
+- Sessions are in-memory; restarting the server clears active sessions
+- All I/O uses `async/await` for performance

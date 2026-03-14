@@ -1,0 +1,20 @@
+# Fonoster Voice App Configuration
+#
+# This file tells Fonoster where to send call events (webhooks).
+# Update the 'endpoint' with your ngrok URL when using Fonoster.
+#
+# See: https://fonoster.com/docs
+
+name: "AI Voice Reservation Agent"
+endpoint: "https://YOUR_NGROK_URL/telephony/webhook"
+
+# Speech recognition settings
+speechConfig:
+  provider: "google"       # or "fonoster" for built-in
+  language: "en-US"
+  interimResults: false
+
+# TTS settings (Fonoster's built-in TTS, used only if you want Fonoster to handle TTS)
+ttsConfig:
+  provider: "google"       # or "fonoster"
+  language: "en-US"

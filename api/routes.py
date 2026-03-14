@@ -164,12 +164,13 @@ async def health_check() -> Dict[str, str]:
         return {"status": "unhealthy", "ollama": "error", "model": "unknown"}
 
 
-async def speech_to_text_endpoint(audio_file: UploadFile = File(...)) -> Dict[str, str]:
+async def speech_to_text_endpoint(audio_file: UploadFile = File(...), call_sid: str = Form("unknown")) -> Dict[str, str]:
     """
     Convert uploaded audio file to text.
 
     Args:
         audio_file (UploadFile): Audio file to transcribe
+        call_sid (str): Call session identifier for audio storage
 
     Returns:
         Dict[str, str]: Transcribed text
@@ -178,8 +179,8 @@ async def speech_to_text_endpoint(audio_file: UploadFile = File(...)) -> Dict[st
         # Read audio data
         audio_data = await audio_file.read()
 
-        # Convert to text
-        text = await speech_to_text(audio_data)
+        # Convert to text (pass call_sid so audio is saved to correct folder)
+        text = await speech_to_text(audio_data, call_sid=call_sid)
 
         # Whisper may return an empty string if the audio has no detectable speech
         if not text or not text.strip():
