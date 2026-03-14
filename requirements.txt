@@ -1,0 +1,16 @@
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+httpx==0.25.2
+python-dotenv==1.0.0
+aiofiles==23.2.1
+python-multipart==0.0.22
+
+# Voice Pipeline  
+numpy>=1.21.0
+torch>=2.0.0
+soundfile>=0.10.0
+openai-whisper
+pyttsx3
+pyaudio  # may require additional OS packages (portaudio)
+comtypes
+pywin32

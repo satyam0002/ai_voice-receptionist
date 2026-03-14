@@ -1,0 +1,48 @@
+# Environment variables
+.env
+.env.local
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+call_logs/
+
+# Generated audio / temp files
+audio/
+audio/*.wav
+audio/*.mp3
+audio/*.ogg
+
+# Runtime data
+reservations.json
+
+# Project state / notes
+STATUS.md
+instruction.txt
